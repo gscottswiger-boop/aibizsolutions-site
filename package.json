@@ -1,0 +1,9 @@
+{
+  "name": "aibizsolutions-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "aibizsolutions.io — website of AI Business Solutions LLC",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}

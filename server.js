@@ -121,7 +121,14 @@ async function handleContact(req, res) {
 }
 
 function serveStatic(req, res) {
-  let urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  // Paths like "//" or bad %-escapes (e.g. "/%E0") make URL parsing or decoding
+  // throw; answer 400 instead of letting the error crash the process.
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  } catch {
+    return send(res, 400, 'Bad request');
+  }
   if (urlPath.endsWith('/')) urlPath += 'index.html';
   let filePath = path.normalize(path.join(PUBLIC_DIR, urlPath));
   if (!filePath.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden');
@@ -151,6 +158,12 @@ http
       return handleContact(req, res);
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
-    return serveStatic(req, res);
+    try {
+      return serveStatic(req, res);
+    } catch (e) {
+      // Safety net: one bad request should never take the whole site down.
+      console.error('serveStatic error', req.url, e);
+      if (!res.headersSent) send(res, 500, 'Server error');
+    }
   })
   .listen(PORT, () => console.log(`aibizsolutions.io listening on ${PORT}`));

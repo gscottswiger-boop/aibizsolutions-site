@@ -46,6 +46,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .info ul{margin:0;padding-left:20px;color:var(--mut)}
 .info li b{color:var(--ink);font-weight:600}
 .ok{color:var(--sun)}
+.hrow{display:flex;gap:10px;align-items:center;margin:6px 0}.hrow i{width:24px;height:24px;border-radius:6px;flex:none}.hrow button{flex:1;text-align:left}.card h3{margin:12px 0 2px;font-size:19px}.small{font-size:14px}
 .note{color:var(--mut);font-size:14px;margin-top:14px}
 </style>
 </head>
@@ -66,9 +67,16 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
         <div class="btns">
           <button class="pri" id="bPlay">Play</button>
           <button class="sec" id="bDaily">Daily challenge</button>
+          <button class="sec" id="bHangar">Hangar: drones and zones</button>
         </div>
+        <p id="mRank"></p>
+        <p class="small" id="mLives"></p>
+        <div class="btns"><button class="sec" id="bAdMenu">Watch an ad for a spare life</button></div>
         <p id="mBest"></p>
       </div>
+    </div>
+    <div class="ov" id="hangar" hidden>
+      <div class="card" id="hCard"></div>
     </div>
     <div class="ov" id="over" hidden>
       <div class="card">
@@ -77,6 +85,13 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
         <p id="oBest"></p>
         <p id="oStats"></p>
         <p class="grid" id="oGrid" hidden></p>
+        <p id="oRank"></p>
+        <div class="btns">
+          <button class="pri" id="bCont" hidden>Use a spare life</button>
+          <button class="sec" id="bAd" hidden>Watch an ad to keep flying</button>
+          <button class="sec" id="bBuy" hidden>Get 5 lives</button>
+        </div>
+        <p class="small" id="oLives"></p>
         <div class="btns">
           <button class="pri" id="bAgain">Play again</button>
           <button class="sec" id="bCopy" hidden>Copy result</button>
@@ -93,8 +108,10 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
         <li><b>Hold</b> the screen (or Space / Up) to climb. Let go to glide down.</li>
         <li><b>DROP</b> button, a second finger, or Down / X releases a package.</li>
         <li>Packages keep the drone's speed, so drop a little early. Watch the wind arrow.</li>
-        <li><b>Perfect</b> (center) grows your combo up to x8 and recharges battery. A miss costs a heart.</li>
+        <li><b>Perfect</b> (center) grows your combo up to x8 and recharges battery. A miss costs a life.</li>
         <li>Moving trucks score 50% more. Dodge buildings and birds.</li>
+        <li><b>5 Perfect in a row</b> wins a life back (up to 2 a run). Spare lives refill for free: one every 30 minutes, up to 3.</li>
+        <li><b>Pilot rank:</b> every delivery earns XP. New ranks unlock drone skins and city zones in the Hangar.</li>
         <li><b>Holiday themes</b> change the ride, the cargo and the targets. The daily challenge always uses the classic city.</li>
       </ul>
     </section>
@@ -260,8 +277,58 @@ function seasonal(d){
   const id=v>=1227||v<=105?'newyear':v>=1201?'christmas':v>=1101&&v<=1130?'thanksgiving':v>=1001&&v<=1031?'halloween':v>=620&&v<=707?'july4':v>=318&&v<=430?'easter':v>=301&&v<=317?'stpatrick':v>=201&&v<=214?'valentine':'';
   return TH.find(t=>t.id===id)||null;
 }
+const BZ={
+  desert:{name:'Desert Highway',top:'#f4a259',bot:'#ffe3b3',b:['#d9813b','#c2553a','#e9c46a','#8a6f4e','#f2cc8f'],road:'#6b4f3a',far:'#e8b07a'},
+  neon:{name:'Neon Skyline',top:'#0b0a24',bot:'#3a0f5c',b:['#ff2e88','#00e5ff','#8a2be2','#2a1f5c','#ff9f1c'],road:'#1a1430',far:'#24104a',night:1},
+  tropic:{name:'Tropical Bay',top:'#00b4d8',bot:'#caf0f8',b:['#06d6a0','#ef476f','#ffd166','#118ab2','#f78c6b'],road:'#e9d8a6',far:'#7fd4e6'}
+};
+// ---------- progress: pilot rank, skins, zones ----------
+const RANKS=[['Rookie',0],['Cadet',20],['Courier',60],['Pilot',120],['Ace',200],['Captain',320],['Commander',480],['Legend',700]];
+const SKINS=[
+  {id:'sunny',name:'Sunny',rank:0,body:'#ffd23f',band:'#e0a800',eye:'#7ee787'},
+  {id:'bubblegum',name:'Bubblegum',rank:1,body:'#ff8fc7',band:'#e0569c',eye:'#ffffff'},
+  {id:'mint',name:'Mint',rank:3,body:'#7ee8c3',band:'#2fb487',eye:'#fff3b0'},
+  {id:'midnight',name:'Midnight',rank:5,body:'#4b5ccf',band:'#2b3591',eye:'#4fd1ff'},
+  {id:'gold',name:'Gold Legend',rank:7,body:'#f6c945',band:'#b8860b',eye:'#ff4f8b',shine:1}
+];
+const ZLIST=[{id:'downtown',name:'Downtown Rooftops',rank:0},{id:'desert',name:'Desert Highway',rank:2},{id:'neon',name:'Neon Skyline',rank:4},{id:'tropic',name:'Tropical Bay',rank:6}];
+const PRICE='$0.99',BETA_FREE=true,REGEN=1800,CAP=3,ADS_PER_DAY=3,MAXCONT=2;
+const xp=()=>store.get('xp',0);
+const rankIx=(v=xp())=>RANKS.reduce((r,[_,n],i)=>v>=n?i:r,0);
+const owns=id=>store.get('owned',[]).includes(id);
+const grant=id=>{const o=store.get('owned',[]);if(!o.includes(id)){o.push(id);store.set('owned',o)}};
+const skinOk=k=>rankIx()>=k.rank||owns('skin_'+k.id);
+const zoneOk=z=>rankIx()>=z.rank||owns('zone_'+z.id);
+const skin=()=>SKINS.find(k=>k.id===store.get('skin','sunny')&&skinOk(k))||SKINS[0];
+const startZone=()=>{const id=store.get('startZone','downtown');const z=ZLIST.find(z=>z.id===id);return z&&zoneOk(z)?id:'downtown'};
+const priceText=p=>BETA_FREE?'free in beta':p;
+// spare lives with a free refill every 30 minutes, up to 3
+const now=()=>Math.floor(Date.now()/1000);
+function lives(){refill();return store.get('lives',CAP)}
+function setLives(v){store.set('lives',Math.max(0,v));refill()}
+function refill(){
+  let h=store.get('lives',CAP),due=store.get('regenAt',0);const t=now();
+  if(h>=CAP){if(due)store.set('regenAt',0);return}
+  if(!due||due>t+REGEN){store.set('regenAt',t+REGEN);return}
+  while(due<=t&&h<CAP){h++;due+=REGEN}
+  store.set('lives',h);store.set('regenAt',h>=CAP?0:due);
+}
+function refillText(){refill();const d=store.get('regenAt',0);if(!d)return'';const s=Math.max(0,d-now());return'next free life in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+const adsLeft=()=>Math.max(0,ADS_PER_DAY-store.get('ads_'+todayKey(),0));
+// The web build has no ads or store: the "ad" and purchases are free stand-ins while the game is in beta.
+function watchAd(done){setTimeout(()=>done(true),400)}
+let runZones=null;
+function buildZones(){
+  if(T)return T.z;
+  const list=ZONES.slice();
+  if(mode==='daily')return list;
+  for(const z of ZLIST)if(z.id!=='downtown'&&zoneOk(z))list.push(BZ[z.id]);
+  const sz=startZone();
+  if(sz!=='downtown'){const i=list.indexOf(BZ[sz]);return list.slice(i).concat(list.slice(0,i))}
+  return list;
+}
 let sel=null,T=null; // sel = theme picked in the menu, T = theme on screen (null = classic)
-const Zs=()=>T?T.z:ZONES;
+const Zs=()=>T?T.z:(runZones||ZONES);
 
 function drawWeather(){
   const tt=performance.now()/1000;
@@ -334,13 +401,13 @@ function fresh(m){
   return{t:0,cam:0,y:220,vy:0,hearts:3,bat:100,score:0,streak:0,mult:1,maxMult:1,
     builds:[],trucks:[],birds:[],pk:[],parts:[],texts:[],nextX:700,truckT:3,birdT:20,
     wind:0,windT:14,inv:0,shake:0,slow:0,cool:0,mood:0,zone:0,banner:0,
-    stats:{perf:0,good:0,del:0,trucks:0},log:[],assist:store.get('runs',0)<2,mode:m};
+    stats:{perf:0,good:0,del:0,trucks:0},log:[],assist:store.get('runs',0)<2,mode:m,cont:0,assisted:false,streakLives:0};
 }
 function start(m){
   audio();mode=m;T=m==='daily'?null:sel;if(T)T.tune?sfx.tune(T.tune):sfx.jingle();
   streams(m==='daily'?todayKey():null);
-  g=fresh(m);st='play';
-  $('menu').hidden=true;$('over').hidden=true;$('drop').hidden=false;
+  g=fresh(m);runZones=buildZones();st='play';
+  $('menu').hidden=true;$('over').hidden=true;$('hangar').hidden=true;$('drop').hidden=false;
   g.banner=2.2;
 }
 function diff(){return Math.min(1,g.t/150)}
@@ -381,7 +448,10 @@ function land(p,cx,hw,obj,moving){
   const r=cx==null?99:Math.abs(p.x-cx)/hw;
   if(r<=1){
     let pts,label,col;
-    if(r<=.3){g.streak++;g.mult=Math.min(8,1+g.streak);pts=300;label=T?T.perfect:'PERFECT';col='#ffd23f';g.stats.perf++;g.bat=Math.min(100,g.bat+25);g.log.push('🟩');sfx.perfect(g.mult);g.mood=1.2}
+    if(r<=.3){g.streak++;g.mult=Math.min(8,1+g.streak);pts=300;label=T?T.perfect:'PERFECT';col='#ffd23f';g.stats.perf++;g.bat=Math.min(100,g.bat+25);g.log.push('🟩');sfx.perfect(g.mult);g.mood=1.2;
+      if(g.streak%5===0&&g.streakLives<2){g.streakLives++;sfx.mission();
+        if(g.hearts<3){g.hearts++;g.texts.push({y:150,s:g.streak+' Perfect in a row: +1 life!',col:'#7ee787',size:24,life:1.8,hud:1})}
+        else{setLives(lives()+1);g.texts.push({y:150,s:g.streak+' Perfect in a row: +1 spare life!',col:'#7ee787',size:24,life:1.8,hud:1})}}}
     else{pts=100;label=T?T.good:'GOOD';col='#ffffff';g.stats.good++;g.bat=Math.min(100,g.bat+8);g.log.push('🟨');sfx.good()}
     let bonus='';
     if(moving){pts*=1.5;g.stats.trucks++;bonus=T?T.truck:' TRUCK'}
@@ -398,7 +468,7 @@ function land(p,cx,hw,obj,moving){
     else text(p.x,p.y-30,T?'Missed!':'Miss','#fff',22);
     g.log.push('⬛');sfx.miss();
     burst(p.x,p.y,10,['#c68a4c','#8a5a2b','#ddd'],160);
-    loseHeart('Out of hearts');
+    loseHeart('Out of lives');
   }
   checkMissions();
 }
@@ -427,9 +497,17 @@ function end(why){
   const k=mode==='daily'?'daily_'+todayKey():T?T.key:'best';
   const prev=store.get(k,0);
   let line;
-  if(g.score>prev){store.set(k,g.score);line=prev>0?'New best! Up from '+fmt(prev)+'.':'First score on the board!'}
+  const r0=rankIx(),earned=g.stats.del+g.stats.perf;store.set('xp',xp()+earned);
+  let rl='+'+earned+' XP';
+  if(rankIx()>r0){const nm=RANKS[rankIx()][0];rl='Rank up! You\'re now a'+('AEIOU'.includes(nm[0])?'n ':' ')+nm+'.';
+    const un=[];for(let r=r0+1;r<=rankIx();r++){SKINS.filter(k=>k.rank===r&&!owns('skin_'+k.id)).forEach(k=>un.push(k.name+' drone'));ZLIST.filter(z=>z.rank===r&&!owns('zone_'+z.id)).forEach(z=>un.push(z.name+' zone'))}
+    if(un.length)rl+=' Unlocked: '+un.join(', ')+'.';sfx.mission()}
+  $('oRank').textContent=rl;
+  if(g.assisted)line='Runs with extra lives don\'t count toward records.';
+  else if(g.score>prev){store.set(k,g.score);line=prev>0?'New best! Up from '+fmt(prev)+'.':'First score on the board!'}
+  else if(prev===0)line='No deliveries this time. Drop a little before the target.';
   else line=fmt(prev-g.score+1)+' points to beat your best of '+fmt(prev)+'.';
-  if(mode==='daily'){
+  if(mode==='daily'&&!g.assisted){
     const ok='dailyOff_'+todayKey();
     if(store.get(ok,null)==null){store.set(ok,g.score);line+=' This was your official daily score.'}
     else line+=' Official daily score: '+fmt(store.get(ok,0))+'. This run was practice.';
@@ -441,9 +519,52 @@ function end(why){
   const grid=g.log.slice(0,30).join('');
   $('oGrid').textContent=grid;$('oGrid').hidden=mode!=='daily'||!grid;
   $('bCopy').hidden=mode!=='daily';$('bCopy').textContent='Copy result';
+  overButtons();
   $('over').hidden=false;
   renderInfo();
 }
+function overButtons(){
+  const can=g.cont<MAXCONT,h=lives();
+  $('bCont').hidden=!(can&&h>0);$('bCont').textContent='Use a spare life to keep flying ('+h+' left)';
+  $('bAd').hidden=!(can&&g.cont===0);
+  $('bBuy').hidden=!(can&&h===0);$('bBuy').textContent='Get 5 lives ('+priceText(PRICE)+')';
+  const rt=refillText();$('oLives').textContent=can?'Spare lives: '+h+(rt?' · '+rt:''):'';
+}
+function continueRun(){
+  st='play';g.assisted=true;g.cont++;g.hearts=1;g.bat=Math.max(g.bat,50);g.inv=2;g.y=150;g.vy=0;g.pk=[];
+  $('over').hidden=true;$('drop').hidden=false;
+  g.texts.push({y:160,s:'Back in the air!',col:'#7ee787',size:24,life:1.5,hud:1});
+}
+function menuInfo(){
+  const r=rankIx(),nx=RANKS[r+1];
+  $('mRank').textContent='Pilot rank: '+RANKS[r][0]+' · '+xp()+' XP'+(nx?' · '+(nx[1]-xp())+' to '+nx[0]:'');
+  const rt=refillText();$('mLives').textContent='Spare lives: '+lives()+(rt?' · '+rt:'');
+  const a=adsLeft();$('bAdMenu').hidden=!a;$('bAdMenu').textContent='Watch an ad for a spare life ('+a+' left today)';
+}
+function showMenu(){pick(sel)}
+function hangar(){
+  const esc=s=>s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const row=(col,label,act,sel)=>'<div class="hrow"><i style="background:'+col+'"></i><button class="'+(sel?'pri':'sec')+'" data-act="'+act+'">'+esc(label)+'</button></div>';
+  const cs=skin().id,cz=startZone();
+  let h='<h2>Hangar</h2><p class="small">Pilot rank: '+RANKS[rankIx()][0]+'. Earn XP with every delivery to unlock more, or unlock one now.'+(T?' Drones and zones show in Classic; holiday themes bring their own.':'')+'</p><h3>Drones</h3>';
+  for(const k of SKINS)h+=skinOk(k)?row(k.body,k.name+(k.id===cs?'  (flying)':'  · fly this one'),'skin:'+k.id,k.id===cs):row(k.body,k.name+'  · unlocks at '+RANKS[k.rank][0]+', or '+priceText(PRICE),'buy:skin_'+k.id);
+  h+='<h3>Start zone (free play)</h3>';
+  for(const z of ZLIST){const col=z.id==='downtown'?ZONES[0].top:BZ[z.id].top;
+    h+=zoneOk(z)?row(col,z.name+(z.id===cz?'  (starting here)':'  · start here'),'zone:'+z.id,z.id===cz):row(col,z.name+'  · unlocks at '+RANKS[z.rank][0]+', or '+priceText(PRICE),'buy:zone_'+z.id)}
+  h+='<h3>Spare lives: '+lives()+'</h3>'+row('#ff4f8b','Get 5 lives ('+priceText('$0.99')+')','buy:lives_5')+row('#ff4f8b','Get 20 lives ('+priceText('$2.99')+')','buy:lives_20');
+  h+='<div class="btns"><button class="pri" data-act="back">Back</button></div>';
+  $('hCard').innerHTML=h;$('menu').hidden=true;$('hangar').hidden=false;
+}
+$('hCard').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const [a,id]=b.dataset.act.split(':');
+  if(a==='back'){showMenu();return}
+  if(a==='skin')store.set('skin',id);
+  if(a==='zone')store.set('startZone',id);
+  if(a==='buy'){ // stand-in for the store while in beta
+    if(id==='lives_5')setLives(lives()+5);else if(id==='lives_20')setLives(lives()+20);
+    else{grant(id);const [kind,x]=id.split('_');store.set(kind==='skin'?'skin':'startZone',x)}}
+  hangar();
+});
 
 // ---------- update ----------
 function step(dt){
@@ -522,7 +643,7 @@ function rr(x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x
 function draw(){
   c.setTransform(dpr*scale,0,0,dpr*scale,0,0);c.lineJoin='round';
   const zf=Math.max(0,g.cam+DX)/ZLEN,zi=Math.floor(zf),fr=zf-zi;
-  const bl=fr>.9?(fr-.9)/.1:0,Z=Zs()[zi%4],N=Zs()[(zi+1)%4];
+  const bl=fr>.9?(fr-.9)/.1:0,Z=Zs()[zi%Zs().length],N=Zs()[(zi+1)%Zs().length];
   const top=mix(Z.top,N.top,bl),bot=mix(Z.bot,N.bot,bl),far=mix(Z.far,N.far,bl);
   let sx=0,sy=0;
   if(g.shake>0&&!RM){sx=(Math.random()-.5)*g.shake;sy=(Math.random()-.5)*g.shake}
@@ -667,12 +788,14 @@ function drawDrone(){
   c.fillStyle='#ffffffcc';
   for(const rx of[-26,26]){c.beginPath();c.ellipse(rx,-18,18*s+4,3,0,0,7);c.fill()}
   // body
-  c.fillStyle=T?T.body[0]:'#ffd23f';rr(-22,-8,44,22,9);c.fill();
-  c.fillStyle=T?T.body[1]:'#e0a800';rr(-22,6,44,8,4);c.fill();
+  const sk=skin();
+  c.fillStyle=T?T.body[0]:sk.body;rr(-22,-8,44,22,9);c.fill();
+  c.fillStyle=T?T.body[1]:sk.band;rr(-22,6,44,8,4);c.fill();
+  if(!T&&sk.shine){const sp=(performance.now()/600)%1;c.strokeStyle='#ffffff99';c.lineWidth=3;c.beginPath();c.moveTo(-20+sp*40,-8);c.lineTo(-26+sp*40,14);c.stroke()}
   if(T&&T.hat)T.hat(tt);
   // face screen
   c.fillStyle='#10223a';rr(-13,-4,26,12,5);c.fill();
-  c.fillStyle='#7ee787';
+  c.fillStyle=T?'#7ee787':sk.eye;
   const worried=st==='play'&&g.bat<25;
   if(st==='play'&&g.mood>0){c.strokeStyle='#7ee787';c.lineWidth=2;c.beginPath();c.arc(-6,3,3,Math.PI,0);c.stroke();c.beginPath();c.arc(6,3,3,Math.PI,0);c.stroke()}
   else if(worried){c.fillStyle='#ff6b6b';c.fillRect(-8,0,4,4);c.fillRect(4,0,4,4)}
@@ -745,6 +868,12 @@ $('bPlay').addEventListener('click',()=>start('free'));
 $('bDaily').addEventListener('click',()=>start('daily'));
 $('bAgain').addEventListener('click',()=>{if(performance.now()-overAt>300)start(mode)});
 $('bMenu').addEventListener('click',()=>pick(sel));
+$('bHangar').addEventListener('click',hangar);
+$('bAdMenu').addEventListener('click',()=>{if(!adsLeft())return;$('bAdMenu').disabled=true;watchAd(ok=>{$('bAdMenu').disabled=false;if(ok){store.set('ads_'+todayKey(),store.get('ads_'+todayKey(),0)+1);setLives(lives()+1)}menuInfo()})});
+$('bCont').addEventListener('click',()=>{const h=lives();if(h>0){setLives(h-1);continueRun()}});
+$('bAd').addEventListener('click',()=>watchAd(ok=>{if(ok)continueRun()}));
+$('bBuy').addEventListener('click',()=>{setLives(lives()+5);overButtons()});
+setInterval(()=>{if(st==='menu'&&!$('menu').hidden)menuInfo();else if(st==='over')overButtons()},1000);
 $('bCopy').addEventListener('click',()=>{
   const s='Drone Drop daily '+todayKey()+': '+fmt(g.score)+' pts\n'+g.log.slice(0,30).join('');
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(()=>{$('bCopy').textContent='Copied'},()=>{$('bCopy').textContent='Copy blocked'});
@@ -756,7 +885,8 @@ function pick(t){
   sel=T=t;st='menu';mode='free';ptrs.clear();keyHold=false;streams(null);g=fresh('free');
   $('mTitle').textContent=t?t.label:'Ready to fly?';
   $('mBlurb').textContent=(t?t.blurb+' ':'')+'Hold to climb, let go to sink, and hit DROP to land '+(t?'it on the glow.':'packages on the glowing pink pads and trucks.');
-  $('over').hidden=true;$('drop').hidden=true;$('menu').hidden=false;
+  runZones=buildZones();
+  $('over').hidden=true;$('hangar').hidden=true;$('drop').hidden=true;$('menu').hidden=false;menuInfo();
   for(const b of $('chips').children)b.setAttribute('aria-pressed',String(b.dataset.t===(t?t.id:'classic')));
   renderInfo();
 }

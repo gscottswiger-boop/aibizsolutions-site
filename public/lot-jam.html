@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lot Jam: daily car parking puzzle for iPhone</title>
-<meta name="description" content="The dealership lot is jammed. Slide cars and trucks out of the way so the red SOLD car can drive out. A new lot every day, endless mode and par to beat. Free on the App Store.">
+<title>Lot Jam: daily car parking puzzle for iPhone and Android</title>
+<meta name="description" content="The dealership lot is jammed. Slide cars and trucks out of the way so the red SOLD car can drive out. A new lot every day, endless mode and par to beat. Free on the App Store and Google Play.">
 <meta name="apple-itunes-app" content="app-id=6849322317">
 <link rel="canonical" href="https://aibizsolutions.io/lot-jam">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aibizsolutions.io/lot-jam">
 <meta property="og:title" content="Lot Jam: Car Parking Puzzle">
-<meta property="og:description" content="Daily car parking puzzle. Free on the App Store.">
+<meta property="og:description" content="Daily car parking puzzle. Free on the App Store and Google Play.">
 <meta property="og:image" content="https://aibizsolutions.io/lot-jam/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#FFC31E">
@@ -32,6 +32,8 @@ h1{font-size:clamp(38px,6.5vw,64px);line-height:1.02;margin:0}
 .sub{margin:4px 0 0;color:var(--mut);font-size:clamp(18px,2.4vw,22px)}
 .get{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
 .badge img{display:block;height:56px;width:auto}
+/* Google's badge file has built-in clear space; negative margins line its visible edge up with Apple's 56px badge */
+.badge.play img{height:83px;margin:-13.5px}
 .get p{margin:0;color:var(--mut);font-size:15px}
 .road{background:var(--road);border-top:6px solid #1B1C20;border-bottom:6px solid #1B1C20;border-radius:18px;padding:26px 24px;color:#F4F1E8;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px}
 .road div{display:flex;gap:14px;align-items:flex-start}
@@ -44,7 +46,7 @@ h1{font-size:clamp(38px,6.5vw,64px);line-height:1.02;margin:0}
 .feat p{margin:0;color:var(--mut)}
 .cta{text-align:center;margin:40px 0 8px}
 .cta h2{margin:0 0 14px;font-size:32px}
-.cta .badge{display:inline-block}
+.cta .badge{display:inline-block;margin:6px 8px;vertical-align:top}
 footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid #0000002a;color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 22px}
 footer a{color:var(--mut)}
 @media(max-width:520px){.hero{grid-template-columns:1fr;justify-items:start;padding-top:28px}.hero img.icon{width:96px;height:96px;border-radius:22px}}
@@ -60,7 +62,8 @@ footer a{color:var(--mut)}
     </div>
     <div class="get">
       <a class="badge" href="https://apps.apple.com/us/app/lot-jam-car-parking-puzzle/id6849322317"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="168" height="56"></a>
-      <p>Free for iPhone.</p>
+      <a class="badge play" href="https://play.google.com/store/apps/details?id=com.aibusinesssolutions.lotjam"><img src="/lot-jam/google-play-badge.png" alt="Get it on Google Play" width="215" height="83"></a>
+      <p>Free for iPhone and Android.</p>
     </div>
   </div>
 
@@ -82,6 +85,7 @@ footer a{color:var(--mut)}
   <div class="cta">
     <h2>Ready to clear the lot?</h2>
     <a class="badge" href="https://apps.apple.com/us/app/lot-jam-car-parking-puzzle/id6849322317"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="168" height="56" loading="lazy"></a>
+    <a class="badge play" href="https://play.google.com/store/apps/details?id=com.aibusinesssolutions.lotjam"><img src="/lot-jam/google-play-badge.png" alt="Get it on Google Play" width="215" height="83" loading="lazy"></a>
   </div>
 </main>
 <footer>

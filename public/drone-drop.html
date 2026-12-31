@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drone Drop Dash: one-tap drone delivery arcade for iPhone</title>
-<meta name="description" content="Hold to fly, tap to drop. Land packages on glowing rooftops, chain Perfect drops for x8 combos and climb from Rookie to Legend. Free on the App Store.">
+<title>Drone Drop Dash: one-tap drone delivery arcade for iPhone and Android</title>
+<meta name="description" content="Hold to fly, tap to drop. Land packages on glowing rooftops, chain Perfect drops for x8 combos and climb from Rookie to Legend. Free on the App Store and Google Play.">
 <meta name="apple-itunes-app" content="app-id=6847392507">
 <link rel="canonical" href="https://aibizsolutions.io/drone-drop">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aibizsolutions.io/drone-drop">
 <meta property="og:title" content="Drone Drop Dash">
-<meta property="og:description" content="One-tap drone delivery arcade. Free on the App Store.">
+<meta property="og:description" content="One-tap drone delivery arcade. Free on the App Store and Google Play.">
 <meta property="og:image" content="https://aibizsolutions.io/drone-drop/city_delivery.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f2a44">
@@ -30,7 +30,9 @@ main{max-width:1100px;margin:0 auto;padding:0 20px 40px}
 h1{font-size:clamp(34px,6vw,56px);line-height:1.05;margin:0;font-weight:700}
 .sub{margin:4px 0 0;color:var(--mut);font-size:clamp(18px,2.4vw,22px)}
 .get{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.badges{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
 .badge img{display:block;height:56px;width:auto}
+.badge.gp img{height:84px;margin:-14px}
 .get p{margin:0;color:var(--mut);font-size:15px}
 .shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 14px}
 .shots img{flex:none;width:min(86vw,640px);height:auto;aspect-ratio:1100/506;border-radius:16px;scroll-snap-align:start;box-shadow:0 10px 30px #0007}
@@ -40,7 +42,7 @@ h1{font-size:clamp(34px,6vw,56px);line-height:1.05;margin:0;font-weight:700}
 .feat p{margin:0;color:var(--mut)}
 .cta{text-align:center;margin:36px 0 8px}
 .cta h2{margin:0 0 14px;font-size:28px}
-.cta .badge{display:inline-block}
+.cta .badges{justify-content:center}
 footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid #ffffff22;color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 22px}
 footer a{color:var(--mut)}
 @media(max-width:520px){.hero{grid-template-columns:1fr;justify-items:start;padding-top:28px}.hero img.icon{width:96px;height:96px;border-radius:22px}}
@@ -55,8 +57,8 @@ footer a{color:var(--mut)}
       <p class="sub">One-tap drone delivery arcade</p>
     </div>
     <div class="get">
-      <a class="badge" href="https://apps.apple.com/app/drone-drop-dash/id6847392507"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="168" height="56"></a>
-      <p>Free for iPhone. Android is coming soon.</p>
+      <div class="badges"><a class="badge" href="https://apps.apple.com/app/drone-drop-dash/id6847392507"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="168" height="56"></a><a class="badge gp" href="https://play.google.com/store/apps/details?id=com.aibusinesssolutions.dronedrop"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" width="216" height="84"></a></div>
+      <p>Free on iPhone and Android.</p>
     </div>
   </div>
 
@@ -78,7 +80,7 @@ footer a{color:var(--mut)}
 
   <div class="cta">
     <h2>Ready to fly?</h2>
-    <a class="badge" href="https://apps.apple.com/app/drone-drop-dash/id6847392507"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="168" height="56" loading="lazy"></a>
+    <div class="badges"><a class="badge" href="https://apps.apple.com/app/drone-drop-dash/id6847392507"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="168" height="56" loading="lazy"></a><a class="badge gp" href="https://play.google.com/store/apps/details?id=com.aibusinesssolutions.dronedrop"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" width="216" height="84" loading="lazy"></a></div>
   </div>
 </main>
 <footer>
